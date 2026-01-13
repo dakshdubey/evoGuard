@@ -9,16 +9,17 @@ export type PrimitiveType =
 /**
  * Enum definition tuple: ['enum', val1, val2, ...]
  */
-export type EnumSchema = ['enum', ...any[]];
+export type EnumSchema = readonly ['enum', ...any[]];
 
 /**
  * Defines the structure of the input data to be validated.
+ * Recursive definition supporting readonly (as const) objects and arrays.
  */
 export type Schema =
     | PrimitiveType
     | EnumSchema
-    | { [key: string]: Schema }
-    | Schema[];
+    | { readonly [key: string]: Schema }
+    | readonly Schema[];
 
 /**
  * Result type for safeGuard.
@@ -41,11 +42,30 @@ type InferPrimitive<T extends PrimitiveType> =
 type InferEnum<T extends EnumSchema> = T[number] extends 'enum' ? never : T[number];
 
 /**
+ * Helper to identify optional keys in an object schema.
+ */
+type OptionalKeys<T> = {
+    [K in keyof T]: T[K] extends PrimitiveType
+    ? (T[K] extends `${string}?` ? K : never)
+    : never
+}[keyof T];
+
+type RequiredKeys<T> = {
+    [K in keyof T]: T[K] extends PrimitiveType
+    ? (T[K] extends `${string}?` ? never : K)
+    : K
+}[keyof T];
+
+
+/**
  * Infers the TypeScript type from a given runtime Schema.
  */
 export type Infer<T extends Schema> =
     T extends PrimitiveType ? InferPrimitive<T> :
     T extends EnumSchema ? InferEnum<T> :
-    T extends Array<infer U> ? (U extends Schema ? Infer<U>[] : never) :
-    T extends { [K in keyof T]: Schema } ? { [K in keyof T]: Infer<T[K]> } :
+    T extends readonly (infer U)[] ? (U extends Schema ? Infer<U>[] : never) :
+    T extends { readonly [key: string]: Schema } ? (
+        { [K in RequiredKeys<T>]: Infer<T[K]> } &
+        { [K in OptionalKeys<T>]?: Infer<T[K]> }
+    ) :
     never;

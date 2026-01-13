@@ -1,19 +1,35 @@
-# Evo-Guard
+# EvoGuard
 
 ![Build Status](https://img.shields.io/badge/build-passing-brightgreen)
-![Version](https://img.shields.io/badge/version-1.0.0-blue)
+![Version](https://img.shields.io/badge/version-2.0.0-blue)
 ![License](https://img.shields.io/badge/license-ISC-green)
 
-**Production-grade runtime input validation for TypeScript.**
+**Production-grade, Defensive Runtime Validation for TypeScript.**
 
-Evo-Guard allows you to define strict validation schemas that work at runtime while providing full TypeScript type inference. Validate API payloads, function arguments, and configuration objects with zero external dependencies.
+> *Make unsafe developers write safe code by default.*
 
-## Features
+EvoGuard protects your application from runtime crashes by enforcing strict schema validation at the boundaries of your system. It is designed to be fail-fast, zero-dependency, and impossible to ignore.
 
-- 🛡️ **Runtime Validation**: Catch invalid inputs before they crash your app.
-- 🚀 **Zero Dependencies**: Lightweight and fast.
-- 📘 **TypeScript First**: Automatic type inference from schemas.
-- 📦 **Production Ready**: Full JSDoc support, error handling, and clean API.
+## Why EvoGuard?
+
+Runtime bugs often occur when external data (APIs, user input, JSON files) doesn't match what your TypeScript types expect. 
+
+**The "Bad" Way (Anti-Pattern):**
+```typescript
+//  Dangerous: TypeScript trusts you, but runtime data might be wrong.
+function processUser(data: any) {
+  // CRASH: Cannot read properties of undefined (reading 'toUpperCase')
+  return data.name.toUpperCase(); 
+}
+```
+
+**The EvoGuard Way:**
+```typescript
+//  Safe: Crash-proof by design.
+const safeProcess = guard({ name: 'string' }, (data) => {
+  return data.name.toUpperCase(); // Guaranteed to be a string
+});
+```
 
 ## Installation
 
@@ -21,73 +37,83 @@ Evo-Guard allows you to define strict validation schemas that work at runtime wh
 npm install evo-guard
 ```
 
-## Quick Start
+## Core API
+
+### 1. `guard(schema, fn)`
+**Best for**: API handlers, critical logic where invalid data *should* stop execution.
+Throws a typed `EvoGuardError` if validation fails.
 
 ```typescript
 import { guard } from 'evo-guard';
 
-// 1. Define your Logic
-const createUser = (input: { name: string; age: number }) => {
-  return `User ${input.name} created.`;
-};
-
-// 2. Wrap with Guard
-const safeCreateUser = guard(
-  { name: 'string', age: 'number' },
-  createUser
+const createUser = guard(
+  { 
+    username: 'string', 
+    age: 'number',
+    role: ['enum', 'admin', 'user'], // Enum validation
+    meta: { 
+      source: 'string?', // Optional string
+    } 
+  },
+  (user) => {
+    // 'user' is fully typed here!
+    console.log(`User: ${user.username}, Role: ${user.role}`);
+  }
 );
 
-// 3. Execute safely
-safeCreateUser({ name: 'Alice', age: 30 }); // ✅ Works
-safeCreateUser({ name: 'Bob', age: '30' }); // ❌ Throws GuardError
+createUser({ username: 'Alice', age: 30, role: 'admin' }); // ✅
+createUser({ username: 'Bob', age: '20' }); // ❌ Throws EvoGuardError
 ```
 
-## How It Works
+### 2. `safeGuard(schema, fn)`
+**Best for**: Background jobs, high-availability services where you want to handle errors gracefully.
+Returns a `Result` object instead of throwing.
+
+```typescript
+import { safeGuard } from 'evo-guard';
+
+const processOrder = safeGuard({ amount: 'number' }, (order) => {
+  return order.amount * 1.1; // Tax calc
+});
+
+const result = processOrder({ amount: 'invalid' });
+
+if (result.ok) {
+  console.log('Total:', result.data);
+} else {
+  console.error('Validation failed:', result.error.message); // Clean error log
+}
+```
+
+## Schema Reference
+
+| Type | Syntax | Description |
+|------|--------|-------------|
+| **String** | `'string'` | Matches non-empty strings |
+| **Number** | `'number'` | Matches primitive numbers |
+| **Boolean** | `'boolean'` | Matches true/false |
+| **Any** | `'any'` | Bypasses validation |
+| **Optional** | `'type?'` | e.g. `'string?'`, `'number?'`. Allows `null` or `undefined`. |
+| **Enum** | `['enum', ...val]` | e.g. `['enum', 'red', 'blue']`. Matches specific values. |
+| **Array** | `[Schema]` | e.g. `['string']`. Validates every item. |
+| **Tuple** | `[S1, S2]` | e.g. `['string', 'number']`. Fixed length & types. |
+| **Object** | `{ key: Schema }` | Recursive object validation. |
+
+## Flow
 
 ```mermaid
 graph TD
-    A[Caller] -->|Input Data| B(guard Wrapper)
-    B -->|Schema + Input| C{validate}
-    C -->|Invalid| D[Throw GuardError]
-    C -->|Valid| E[Original Function]
-    E -->|Result| F[Return Value]
-    D -->|Error| A
-    F -->|Result| A
+    A[Input Data] --> B{guard / safeGuard}
+    B -->|Schema Check| C{Valid?}
+    C -->|No| D[Error Handling]
+    D -->|guard| E[Throw EvoGuardError]
+    D -->|safeGuard| F[Return { ok: false, error }]
+    C -->|Yes| G[Execute Function]
+    G --> H[Return Result]
 ```
 
-## API Reference
-
-### `guard(schema, fn)`
-Wraps a function with validation logic.
-
-- **schema**: A definition of the expected input.
-- **fn**: The function to execute if validation passes.
-
-### Schemas
-
-| Type | Syntax | Example |
-|------|--------|---------|
-| String | `'string'` | `{ name: 'string' }` |
-| Number | `'number'` | `{ age: 'number' }` |
-| Boolean | `'boolean'` | `{ isActive: 'boolean' }` |
-| Any | `'any'` | `{ data: 'any' }` |
-| Array | `[Schema]` | `{ tags: ['string'] }` |
-| Object | `{ key: Schema }` | `{ user: { id: 'number' } }` |
-
-## Error Handling
-
-Errors are thrown as `GuardError` instances containing detailed information.
-
-```typescript
-try {
-  safeFunction(invalidData);
-} catch (error) {
-  if (error instanceof GuardError) {
-    console.error(error.message); // "Invalid input at path 'age': Expected number, received string"
-    console.error(error.path);    // ['age']
-  }
-}
-```
+## Author
+**Daksha Dubey** - Senior Software Architect
 
 ## License
 ISC

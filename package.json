@@ -21,11 +21,11 @@
     "type-safety",
     "input-validation"
   ],
-  "author": "EvoGuard Team",
+  "author": "EvoGuard Team by Daksha Dubey",
   "license": "ISC",
   "devDependencies": {
-    "typescript": "^5.3.3",
-    "@types/node": "^20.10.0"
+    "@types/node": "^20.10.0",
+    "typescript": "^5.9.3"
   },
   "repository": {
     "type": "git",
@@ -34,5 +34,8 @@
   "bugs": {
     "url": "https://github.com/example/evo-guard/issues"
   },
-  "homepage": "https://github.com/example/evo-guard#readme"
+  "homepage": "https://github.com/example/evo-guard#readme",
+  "dependencies": {
+    "undici-types": "^6.21.0"
+  }
 }

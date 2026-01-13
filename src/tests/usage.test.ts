@@ -1,5 +1,5 @@
 import { guard } from '../index';
-import { GuardError } from '../errors';
+import { EvoGuardError } from '../errors';
 import assert from 'assert';
 
 console.log('Running evo-guard tests...');
@@ -14,7 +14,7 @@ try {
     const result = createUser({ age: 20, name: 'Daksha' });
     assert.strictEqual(result, 'User Daksha created');
     console.log('[PASS] Basic Object Validation');
-} catch (e) {
+} catch (e: unknown) {
     console.error('[FAIL] Basic Object Validation', e);
     process.exit(1);
 }
@@ -25,8 +25,8 @@ try {
     createUser({ age: '20', name: 'Daksha' });
     console.error('[FAIL] Invalid Input should have thrown');
     process.exit(1);
-} catch (e) {
-    if (e instanceof GuardError) {
+} catch (e: unknown) {
+    if (e instanceof EvoGuardError) {
         if (e.expected === 'number' && e.path.includes('age')) {
             console.log('[PASS] Invalid Input caught correctly');
         } else {
@@ -34,7 +34,7 @@ try {
             process.exit(1);
         }
     } else {
-        console.error('[FAIL] Threw non-GuardError', e);
+        console.error('[FAIL] Threw non-EvoGuardError', e);
         process.exit(1);
     }
 }
@@ -48,7 +48,7 @@ const updateConfig = guard(
 try {
     updateConfig({ database: { host: 'localhost', port: 5432 }, active: true });
     console.log('[PASS] Nested Object Validation');
-} catch (e) {
+} catch (e: unknown) {
     console.error('[FAIL] Nested Object Validation', e);
     process.exit(1);
 }
@@ -62,7 +62,7 @@ const processTags = guard(
 try {
     processTags(['a', 'b', 'c']);
     console.log('[PASS] Array Validation');
-} catch (e) {
+} catch (e: unknown) {
     console.error('[FAIL] Array Validation', e);
     process.exit(1);
 }
@@ -73,8 +73,8 @@ try {
     processTags(['a', 1, 'c']);
     console.error('[FAIL] Array failure check should have thrown');
     process.exit(1);
-} catch (e) {
-    if (e instanceof GuardError) {
+} catch (e: unknown) {
+    if (e instanceof EvoGuardError) {
         console.log('[PASS] Array failure caught correctly');
     } else {
         console.error('[FAIL] Array failure threw wrong error', e);
