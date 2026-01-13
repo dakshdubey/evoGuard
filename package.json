@@ -1,0 +1,38 @@
+{
+  "name": "evo-guard",
+  "version": "1.0.0",
+  "description": "Production-grade runtime input validation SDK for TypeScript",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "node dist/tests/usage.test.js",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "validation",
+    "typescript",
+    "guard",
+    "runtime",
+    "schema",
+    "type-safety",
+    "input-validation"
+  ],
+  "author": "EvoGuard Team",
+  "license": "ISC",
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "@types/node": "^20.10.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/example/evo-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/example/evo-guard/issues"
+  },
+  "homepage": "https://github.com/example/evo-guard#readme"
+}
